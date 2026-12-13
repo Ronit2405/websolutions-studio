@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { CirclePlay, Play } from "lucide-react";
 import { useLanguage } from "../i18n";
 
@@ -40,6 +40,57 @@ interface VideoFrameProps {
 }
 
 /**
+ * Embedded (YouTube / Vimeo / Drive) video. Every video shows the same uniform
+ * thumbnail card with its own name; the player loads only after the user presses play.
+ */
+function EmbedSlot({ src, title, label, className }: { src: string; title: string; label?: string; className: string }) {
+  const { t } = useLanguage();
+  const [playing, setPlaying] = useState(false);
+
+  if (playing) {
+    return (
+      <div className={`min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-[#0B1220] shadow-sm ${className}`}>
+        <iframe
+          className="aspect-video h-full w-full"
+          src={`${src}${src.includes("?") ? "&" : "?"}autoplay=1`}
+          title={label ? `${label} — ${title}` : title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+        />
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setPlaying(true)}
+      aria-label={`${t("Watch video")}: ${title}`}
+      className={`group relative flex w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-[#0B1220] px-4 text-center shadow-sm ${className}`}
+      style={{ aspectRatio: "16 / 9" }}
+    >
+      <div className="bg-grid-dark pointer-events-none absolute inset-0 opacity-80" aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-90"
+        style={{ background: "radial-gradient(60% 60% at 50% 40%, rgba(37,99,235,0.35) 0%, transparent 70%)" }}
+        aria-hidden="true"
+      />
+      <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white/85 ring-1 ring-white/15 sm:left-4 sm:top-4 sm:text-[11px]">
+        <CirclePlay className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        {label ?? t("Explainer Video")}
+      </span>
+      <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-lg ring-4 ring-white/15 transition-transform group-hover:scale-105 sm:h-16 sm:w-16">
+        <Play className="ml-0.5 h-5 w-5 fill-current sm:h-6 sm:w-6" aria-hidden="true" />
+      </span>
+      <p className="relative mt-3 line-clamp-2 max-w-[90%] text-[13px] font-bold leading-snug text-white sm:mt-4 sm:text-[16px]">
+        {title}
+      </p>
+      <span className="relative mt-1.5 text-[11px] font-semibold text-slate-300 sm:text-[12px]">{t("Watch video")}</span>
+    </button>
+  );
+}
+
+/**
  * Reserved, responsive 16:9 video slot (services and project cards).
  * When `video` is empty it renders a polished "coming soon" frame instead of an
  * empty box, so the layout already looks finished before videos are added.
@@ -65,18 +116,7 @@ export default function VideoFrame({ video, title, label, note, className = "" }
   }
 
   if (src) {
-    return (
-      <div className={`min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-[#0B1220] shadow-sm ${className}`}>
-        <iframe
-          className="aspect-video h-full w-full"
-          src={src}
-          title={label ? `${label} — ${title}` : title}
-          loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-        />
-      </div>
-    );
+    return <EmbedSlot src={src} title={title} label={label} className={className} />;
   }
 
   // Reserved placeholder — no link added yet.
