@@ -3,7 +3,7 @@ import { CirclePlay, Play } from "lucide-react";
 import { useLanguage } from "../i18n";
 
 /**
- * Turns a pasted YouTube / Vimeo / direct-video link into an embeddable source.
+ * Turns a pasted YouTube / Vimeo / Google Drive / direct-video link into an embeddable source.
  * Returns null when the link is empty or not recognised.
  */
 export function toEmbedUrl(url: string): string | null {
@@ -19,6 +19,10 @@ export function toEmbedUrl(url: string): string | null {
 
   const vimeo = clean.match(/vimeo\.com\/(?:video\/)?(\d{5,})/i);
   if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
+
+  // Google Drive share link -> embeddable preview (file must be shared as "Anyone with the link").
+  const drive = clean.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]{10,})/i);
+  if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`;
 
   if (/\.(mp4|webm|ogg|ogv|mov)(\?.*)?$/i.test(clean)) return clean;
 
