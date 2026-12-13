@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { CirclePlay, Play } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { CirclePlay, Maximize2, Play } from "lucide-react";
 import { useLanguage } from "../i18n";
 
 /**
@@ -45,19 +45,40 @@ interface VideoFrameProps {
  * Embedded (YouTube / Vimeo / Drive) video. Shows the video's own thumbnail image
  * (uniform design for every video); the player loads only after the user clicks play.
  */
-function EmbedSlot({ src, title, label, className, thumbnail }: { src: string; title: string; label?: string; className: string; thumbnail?: string }) {
+function EmbedSlot({ src, openUrl, title, label, className, thumbnail }: { src: string; openUrl: string; title: string; label?: string; className: string; thumbnail?: string }) {
   const [playing, setPlaying] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  // Full screen: Android/desktop browsers can fullscreen the wrapper; iOS Safari
+  // cannot fullscreen an iframe, so open the video in a new tab there instead.
+  const goFullscreen = () => {
+    const el = wrapRef.current;
+    if (el && typeof el.requestFullscreen === "function") {
+      el.requestFullscreen().catch(() => window.open(openUrl, "_blank", "noopener"));
+    } else {
+      window.open(openUrl, "_blank", "noopener");
+    }
+  };
 
   if (playing) {
     return (
-      <div className={`min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-[#0B1220] shadow-sm ${className}`}>
+      <div ref={wrapRef} className={`relative min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-black shadow-sm aspect-video ${className}`}>
         <iframe
-          className="aspect-video h-full w-full"
+          className="absolute inset-0 h-full w-full"
           src={`${src}${src.includes("?") ? "&" : "?"}autoplay=1`}
           title={label ? `${label} — ${title}` : title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
           allowFullScreen
         />
+        <button
+          type="button"
+          onClick={goFullscreen}
+          aria-label={`Full screen: ${title}`}
+          className="absolute right-2 top-2 z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-black/70 px-2.5 py-1.5 text-[12px] font-semibold text-white shadow ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-[#2563EB] sm:text-[13px]"
+        >
+          <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Full screen</span>
+        </button>
       </div>
     );
   }
@@ -116,7 +137,7 @@ export default function VideoFrame({ video, thumbnail, title, label, note, class
   }
 
   if (src) {
-    return <EmbedSlot src={src} title={title} label={label} className={className} thumbnail={thumbnail} />;
+    return <EmbedSlot src={src} openUrl={video ?? src} title={title} label={label} className={className} thumbnail={thumbnail} />;
   }
 
   // Reserved placeholder — no link added yet.
