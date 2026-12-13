@@ -30,7 +30,10 @@ Supported links:
 |---|---|
 | YouTube (watch / shorts / live / youtu.be) | `"https://youtu.be/dQw4w9WgXcQ"` |
 | Vimeo | `"https://vimeo.com/76979871"` |
+| Google Drive (share link) | `"https://drive.google.com/file/d/FILE_ID/view?usp=drive_link"` |
 | Direct file (mp4 / webm / ogg / mov) | `"/videos/rice-mill.mp4"` |
+
+> Google Drive link use karo to file ko **"Anyone with the link"** par share karna zaroori hai, warna preview nahi chalega.
 
 - Video 16:9 me automatically fit hota hai — mobile, tablet, desktop sab par.
 - Mobile par tap karke play hota hai (`playsInline`), YouTube/Vimeo embed me controls

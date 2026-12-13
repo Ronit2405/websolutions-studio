@@ -65,7 +65,7 @@ export const SERVICES: Service[] = [
       "You can update content without a developer",
     ],
     bestFor: "Businesses that need a credible online presence and more enquiries.",
-    video: null,
+    video: "https://drive.google.com/file/d/1EPWYd-QmRGNDLTxDwYiK5HCVxcA_LbKj/view?usp=sharing",
     description:
       "Professional, responsive and custom-built websites designed to establish your online presence and help your business grow.",
     includes: [
@@ -89,7 +89,7 @@ export const SERVICES: Service[] = [
       "Connects with your existing business systems",
     ],
     bestFor: "Businesses that need a mobile app for customers, bookings or everyday operations.",
-    video: null,
+    video: "https://drive.google.com/file/d/1nTUmWmVNLcG0TTsmsmb7mA_aD2NjhAZ9/view?usp=sharing",
     description:
       "Custom Android and iOS apps designed around your business, with intuitive interfaces and features that help your customers and team work better.",
     includes: [
@@ -113,7 +113,7 @@ export const SERVICES: Service[] = [
       "Your team focuses only on real work",
     ],
     bestFor: "Businesses getting the same customer questions again and again.",
-    video: null,
+    video: "https://drive.google.com/file/d/1cLpS5FQWWOIoOji5zGkhjq9y6paefkAJ/view?usp=sharing",
     description:
       "Automate repetitive business tasks using intelligent AI agents that help improve efficiency and save time.",
     includes: [
@@ -137,7 +137,7 @@ export const SERVICES: Service[] = [
       "Follow-ups never get forgotten",
     ],
     bestFor: "Sales teams, clinics, service businesses and anyone missing calls.",
-    video: null,
+    video: "https://drive.google.com/file/d/1HXM_Pj8oKNW83nAMOK-5emM9MZcfQyE-/view?usp=sharing",
     description:
       "Make business communication smarter with AI-powered calling solutions designed to handle repetitive communication tasks.",
     includes: [
@@ -161,7 +161,7 @@ export const SERVICES: Service[] = [
       "Grows with your business",
     ],
     bestFor: "Businesses whose process does not fit any ready-made software.",
-    video: null,
+    video: "https://drive.google.com/file/d/1ySF7xZLCwFEMu-ekygteoOcdh0dGfTmz/view?usp=sharing",
     description:
       "Every business has different requirements. We develop customized digital solutions according to your business needs.",
     includes: [
@@ -184,7 +184,7 @@ export const SERVICES: Service[] = [
       "Approvals and follow-ups happen on time",
     ],
     bestFor: "Shops, offices and teams still running on registers, files and WhatsApp forwards.",
-    video: null,
+    video: "https://drive.google.com/file/d/1FoM8Egy5yek3md4KVJYAl-t_4i1LGp1V/view?usp=sharing",
     description:
       "Reduce paperwork and manage your business processes digitally with organized and efficient systems.",
     includes: [
@@ -231,8 +231,8 @@ export const SERVICE_OPTIONS = [
  * Only that project's own video goes in its field.
  */
 export const PROJECT_VIDEOS: Record<"rice-mill" | "dhurwadera", string | null> = {
-  "rice-mill": null,
-  "dhurwadera": null,
+  "rice-mill": "https://drive.google.com/file/d/1RV2RUXK6Gt_nV5di3PPnlelKYatVHUIz/view?usp=sharing",
+  "dhurwadera": "https://drive.google.com/file/d/1Rjv_CIt3OZl25yH57QqTLw6MoYm8dHkp/view?usp=sharing",
 };
 
 export const NAV_LINKS = [
