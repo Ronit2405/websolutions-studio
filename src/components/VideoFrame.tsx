@@ -32,6 +32,8 @@ export function toEmbedUrl(url: string): string | null {
 interface VideoFrameProps {
   /** Video link for this slot. Leave null to keep the reserved placeholder box. */
   video: string | null;
+  /** Thumbnail image shown before play (used for embedded videos). */
+  thumbnail?: string;
   title: string;
   label?: string;
   /** Optional line shown inside the placeholder (already translated). */
@@ -40,11 +42,10 @@ interface VideoFrameProps {
 }
 
 /**
- * Embedded (YouTube / Vimeo / Drive) video. Every video shows the same uniform
- * thumbnail card with its own name; the player loads only after the user presses play.
+ * Embedded (YouTube / Vimeo / Drive) video. Shows the video's own thumbnail image
+ * (uniform design for every video); the player loads only after the user clicks play.
  */
-function EmbedSlot({ src, title, label, className }: { src: string; title: string; label?: string; className: string }) {
-  const { t } = useLanguage();
+function EmbedSlot({ src, title, label, className, thumbnail }: { src: string; title: string; label?: string; className: string; thumbnail?: string }) {
   const [playing, setPlaying] = useState(false);
 
   if (playing) {
@@ -65,27 +66,26 @@ function EmbedSlot({ src, title, label, className }: { src: string; title: strin
     <button
       type="button"
       onClick={() => setPlaying(true)}
-      aria-label={`${t("Watch video")}: ${title}`}
-      className={`group relative flex w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-[#0B1220] px-4 text-center shadow-sm ${className}`}
+      aria-label={`Play video: ${title}`}
+      className={`group relative block w-full min-w-0 cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-[#0B1220] shadow-sm transition-shadow duration-300 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB]/40 ${className}`}
       style={{ aspectRatio: "16 / 9" }}
     >
-      <div className="bg-grid-dark pointer-events-none absolute inset-0 opacity-80" aria-hidden="true" />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-90"
-        style={{ background: "radial-gradient(60% 60% at 50% 40%, rgba(37,99,235,0.35) 0%, transparent 70%)" }}
-        aria-hidden="true"
-      />
-      <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white/85 ring-1 ring-white/15 sm:left-4 sm:top-4 sm:text-[11px]">
-        <CirclePlay className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        {label ?? t("Explainer Video")}
+      {thumbnail ? (
+        <img
+          src={thumbnail}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        />
+      ) : (
+        <div className="bg-grid-dark pointer-events-none absolute inset-0 opacity-80" aria-hidden="true" />
+      )}
+      {/* Hover dim so the play button stands out */}
+      <span className="pointer-events-none absolute inset-0 bg-slate-900/0 transition-colors duration-300 group-hover:bg-slate-900/25" aria-hidden="true" />
+      <span className="pointer-events-none absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-lg ring-4 ring-white/30 transition-transform duration-300 ease-out group-hover:scale-110 group-hover:bg-[#1D4ED8] group-hover:ring-white/50 group-active:scale-95 sm:h-20 sm:w-20" aria-hidden="true">
+        <Play className="ml-1 h-6 w-6 fill-current sm:h-8 sm:w-8" />
       </span>
-      <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-lg ring-4 ring-white/15 transition-transform group-hover:scale-105 sm:h-16 sm:w-16">
-        <Play className="ml-0.5 h-5 w-5 fill-current sm:h-6 sm:w-6" aria-hidden="true" />
-      </span>
-      <p className="relative mt-3 line-clamp-2 max-w-[90%] text-[13px] font-bold leading-snug text-white sm:mt-4 sm:text-[16px]">
-        {title}
-      </p>
-      <span className="relative mt-1.5 text-[11px] font-semibold text-slate-300 sm:text-[12px]">{t("Watch video")}</span>
     </button>
   );
 }
@@ -95,7 +95,7 @@ function EmbedSlot({ src, title, label, className }: { src: string; title: strin
  * When `video` is empty it renders a polished "coming soon" frame instead of an
  * empty box, so the layout already looks finished before videos are added.
  */
-export default function VideoFrame({ video, title, label, note, className = "" }: VideoFrameProps) {
+export default function VideoFrame({ video, thumbnail, title, label, note, className = "" }: VideoFrameProps) {
   const { t } = useLanguage();
   const src = useMemo(() => (video ? toEmbedUrl(video) : null), [video]);
 
@@ -116,7 +116,7 @@ export default function VideoFrame({ video, title, label, note, className = "" }
   }
 
   if (src) {
-    return <EmbedSlot src={src} title={title} label={label} className={className} />;
+    return <EmbedSlot src={src} title={title} label={label} className={className} thumbnail={thumbnail} />;
   }
 
   // Reserved placeholder — no link added yet.

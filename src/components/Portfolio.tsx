@@ -13,6 +13,8 @@ const RICE_MILL_FEATURES = [
 interface ProjectCardProps {
   /** Reserved 16:9 video slot for the project walkthrough (null = placeholder). */
   video: string | null;
+  /** Thumbnail image shown before the video plays. */
+  thumbnail?: string;
   title: string;
   description: string;
   tags: string[];
@@ -24,7 +26,7 @@ interface ProjectCardProps {
   credentials?: { id: string; password: string };
 }
 
-function ProjectCard({ video, title, description, tags, href, actionLabel, linkLabel, features, credentials }: ProjectCardProps) {
+function ProjectCard({ video, thumbnail, title, description, tags, href, actionLabel, linkLabel, features, credentials }: ProjectCardProps) {
   const { t } = useLanguage();
 
   return (
@@ -32,6 +34,7 @@ function ProjectCard({ video, title, description, tags, href, actionLabel, linkL
       <div className="p-3 sm:p-4">
         <VideoFrame
           video={video}
+          thumbnail={thumbnail}
           title={t(title)}
           label={t("Project Video")}
           note={t("A short walkthrough video of this project will be added here soon.")}
@@ -120,6 +123,7 @@ export default function Portfolio() {
         <div className="mt-10 grid min-w-0 gap-5 lg:grid-cols-2 lg:gap-6">
           <ProjectCard
             video={PROJECT_VIDEOS["rice-mill"]}
+            thumbnail="/thumbnails/rice-mill.jpg"
             title="Rice Mill Operations Management System"
             description="A digital system for rice mill operations that brings truck entry and exit, live vehicle status, stock information and daily operational records into one place."
             tags={["Rice Mill", "Operations System", "Custom Software"]}
@@ -131,6 +135,7 @@ export default function Portfolio() {
           />
           <ProjectCard
             video={PROJECT_VIDEOS["dhurwadera"]}
+            thumbnail="/thumbnails/dhurwadera.jpg"
             title="Dhurwadera Homestay Website"
             description="A website created for Dhurwadera, a homestay in Bastar district, to introduce the stay and help visitors learn more about the destination."
             tags={["Homestay", "Hospitality", "Website Design"]}

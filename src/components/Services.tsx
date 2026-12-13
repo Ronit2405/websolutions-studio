@@ -133,6 +133,7 @@ export default function Services({ onSelectService }: Props) {
               <VideoFrame
                 key={active.id}
                 video={active.video}
+                thumbnail={`/thumbnails/${active.id}.jpg`}
                 title={t(active.title)}
                 label={t("Explainer Video")}
               />
@@ -279,12 +280,13 @@ export default function Services({ onSelectService }: Props) {
                       {/* mini video thumb */}
                       <span
                         className={`relative flex aspect-video w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-lg sm:w-[80px] ${
-                          selected ? "bg-[#2563EB]" : "bg-[#0B1220]"
+                          selected ? "ring-2 ring-[#2563EB]" : "ring-1 ring-slate-200"
                         }`}
                         aria-hidden="true"
                       >
-                        <span className="bg-grid-dark absolute inset-0 opacity-70" />
-                        <CirclePlay className="relative h-5 w-5 text-white/90" />
+                        <img src={`/thumbnails/${service.id}.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                        <span className="absolute inset-0 bg-slate-900/20" />
+                        <CirclePlay className="relative h-5 w-5 text-white drop-shadow" />
                       </span>
 
                       <span className="min-w-0 flex-1">
