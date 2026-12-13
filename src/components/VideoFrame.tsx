@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { CirclePlay, Maximize2, Play } from "lucide-react";
+import { CirclePlay, ExternalLink, Maximize2, Play } from "lucide-react";
 import { useLanguage } from "../i18n";
 
 /**
@@ -62,23 +62,37 @@ function EmbedSlot({ src, openUrl, title, label, className, thumbnail }: { src: 
 
   if (playing) {
     return (
-      <div ref={wrapRef} className={`relative min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-black shadow-sm aspect-video ${className}`}>
-        <iframe
-          className="absolute inset-0 h-full w-full"
-          src={`${src}${src.includes("?") ? "&" : "?"}autoplay=1`}
-          title={label ? `${label} — ${title}` : title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-        />
-        <button
-          type="button"
-          onClick={goFullscreen}
-          aria-label={`Full screen: ${title}`}
-          className="absolute right-2 top-2 z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-black/70 px-2.5 py-1.5 text-[12px] font-semibold text-white shadow ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-[#2563EB] sm:text-[13px]"
-        >
-          <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Full screen</span>
-        </button>
+      <div className={`min-w-0 ${className}`}>
+        <div ref={wrapRef} className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-black shadow-sm">
+          <iframe
+            className="absolute inset-0 h-full w-full"
+            src={`${src}${src.includes("?") ? "&" : "?"}autoplay=1`}
+            title={label ? `${label} — ${title}` : title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        </div>
+        {/* Action bar sits BELOW the player so it never covers the player's own controls */}
+        <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+          <a
+            href={openUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-700 shadow-sm transition-colors hover:border-[#2563EB] hover:text-[#2563EB] sm:text-[13px]"
+          >
+            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Open in new tab</span>
+          </a>
+          <button
+            type="button"
+            onClick={goFullscreen}
+            aria-label={`Full screen: ${title}`}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8] sm:text-[13px]"
+          >
+            <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Full screen</span>
+          </button>
+        </div>
       </div>
     );
   }

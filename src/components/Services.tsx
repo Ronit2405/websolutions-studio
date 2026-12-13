@@ -279,7 +279,7 @@ export default function Services({ onSelectService }: Props) {
                     >
                       {/* mini video thumb */}
                       <span
-                        className={`relative flex aspect-video w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-lg sm:w-[80px] ${
+                        className={`relative flex aspect-video w-[104px] shrink-0 items-center justify-center overflow-hidden rounded-lg sm:w-[124px] ${
                           selected ? "ring-2 ring-[#2563EB]" : "ring-1 ring-slate-200"
                         }`}
                         aria-hidden="true"
