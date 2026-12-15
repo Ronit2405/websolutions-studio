@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from "react";
-import { CirclePlay, ExternalLink, Maximize2, Play } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { CirclePlay, ExternalLink, Maximize2, Minimize2, Play, RotateCw, X } from "lucide-react";
 import { useLanguage } from "../i18n";
 
 /**
@@ -29,6 +30,10 @@ export function toEmbedUrl(url: string): string | null {
   return null;
 }
 
+function isDirectVideo(src: string): boolean {
+  return /\.(mp4|webm|ogg|ogv|mov)(\?.*)?$/i.test(src);
+}
+
 interface VideoFrameProps {
   /** Video link for this slot. Leave null to keep the reserved placeholder box. */
   video: string | null;
@@ -42,65 +47,246 @@ interface VideoFrameProps {
 }
 
 /**
- * Embedded (YouTube / Vimeo / Drive) video. Shows the video's own thumbnail image
- * (uniform design for every video); the player loads only after the user clicks play.
+ * Full-screen video player (YouTube-style).
+ *
+ * Opens the moment the user taps Play — on laptop AND mobile:
+ *  - Tries real browser fullscreen (Fullscreen API) so the video fills the
+ *    whole screen, and locks the screen to landscape on mobile where the
+ *    browser allows it (Android Chrome).
+ *  - The player itself is a fixed, full-viewport overlay sized to the
+ *    largest 16:9 box that fits the screen, so it still looks full-screen
+ *    on browsers that block the Fullscreen API (e.g. iOS Safari, where
+ *    direct files fall back to the native video fullscreen).
+ *  - On a portrait phone the video stays wide (16:9, full width, like
+ *    YouTube) with a "rotate your phone" hint; rotating to landscape makes
+ *    it fill the screen height.
  */
-function EmbedSlot({ src, openUrl, title, label, className, thumbnail }: { src: string; openUrl: string; title: string; label?: string; className: string; thumbnail?: string }) {
-  const [playing, setPlaying] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
+function FullscreenPlayer({
+  kind,
+  src,
+  openUrl,
+  title,
+  label,
+  onClose,
+}: {
+  kind: "embed" | "file";
+  src: string;
+  openUrl: string;
+  title: string;
+  label?: string;
+  onClose: () => void;
+}) {
+  const { t } = useLanguage();
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(orientation: portrait)").matches
+  );
 
-  // Full screen: Android/desktop browsers can fullscreen the wrapper; iOS Safari
-  // cannot fullscreen an iframe, so open the video in a new tab there instead.
-  const goFullscreen = () => {
-    const el = wrapRef.current;
-    if (el && typeof el.requestFullscreen === "function") {
-      el.requestFullscreen().catch(() => window.open(openUrl, "_blank", "noopener"));
+  // Keep the "rotate your phone" hint in sync with the device orientation.
+  useEffect(() => {
+    const mq = window.matchMedia("(orientation: portrait)");
+    const update = () => setIsPortrait(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  // Track whether the browser is in real fullscreen (for the button icon).
+  useEffect(() => {
+    const onFullscreenChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
+  const enterFullscreen = useCallback(async () => {
+    const el = overlayRef.current;
+    try {
+      if (el && typeof el.requestFullscreen === "function" && !document.fullscreenElement) {
+        await el.requestFullscreen();
+        // Mobile landscape lock (Android Chrome) — best effort, ignore failures.
+        try {
+          const orientation = screen.orientation as ScreenOrientation & {
+            lock?: (orientation: string) => Promise<void>;
+          };
+          if (orientation && typeof orientation.lock === "function") {
+            await orientation.lock("landscape");
+          }
+        } catch {
+          /* Orientation lock unsupported — the wide player still shows. */
+        }
+      } else if (kind === "file" && videoRef.current) {
+        // iOS Safari cannot fullscreen a div, but the <video> element can
+        // go native-fullscreen on its own.
+        const video = videoRef.current as HTMLVideoElement & {
+          webkitEnterFullscreen?: () => void;
+        };
+        video.webkitEnterFullscreen?.();
+      }
+    } catch {
+      /* Fullscreen blocked — the full-viewport overlay still plays big. */
+    }
+  }, [kind]);
+
+  // On open: lock page scroll, focus Close, Esc to close, and go fullscreen.
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+
+    // Auto full screen on play (still inside the tap's activation window).
+    void enterFullscreen();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      try {
+        const orientation = screen.orientation as ScreenOrientation & {
+          unlock?: () => void;
+        };
+        orientation?.unlock?.();
+      } catch {
+        /* Nothing to unlock. */
+      }
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+    // enterFullscreen / onClose are stable enough for this mount-only effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
     } else {
-      window.open(openUrl, "_blank", "noopener");
+      void enterFullscreen();
     }
   };
 
-  if (playing) {
-    return (
-      <div className={`min-w-0 ${className}`}>
-        <div ref={wrapRef} className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-black shadow-sm">
-          <iframe
-            className="absolute inset-0 h-full w-full"
-            src={`${src}${src.includes("?") ? "&" : "?"}autoplay=1`}
-            title={label ? `${label} — ${title}` : title}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-          />
-        </div>
-        {/* Action bar sits BELOW the player so it never covers the player's own controls */}
-        <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-          <a
-            href={openUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-700 shadow-sm transition-colors hover:border-[#2563EB] hover:text-[#2563EB] sm:text-[13px]"
-          >
-            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Open in new tab</span>
-          </a>
-          <button
-            type="button"
-            onClick={goFullscreen}
-            aria-label={`Full screen: ${title}`}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8] sm:text-[13px]"
-          >
+  const playerSrc =
+    kind === "embed" ? `${src}${src.includes("?") ? "&" : "?"}autoplay=1` : src;
+
+  return createPortal(
+    <div
+      ref={overlayRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={label ? `${label} — ${title}` : title}
+      className="fixed inset-0 z-[100] flex h-[100dvh] w-full flex-col bg-black text-white"
+    >
+      {/* Top bar — overlays the video (YouTube-style) so the video stays as big as possible */}
+      <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 bg-gradient-to-b from-black/85 via-black/40 to-transparent px-3 pb-8 pt-3 sm:px-5">
+        <p className="min-w-0 flex-1 truncate text-[13px] font-semibold sm:text-[15px]">
+          {label ? `${label} — ${title}` : title}
+        </p>
+        <a
+          href={openUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t("Open in new tab")}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-2 text-[12.5px] font-semibold text-white ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-white/20 sm:px-3 sm:text-[13px]"
+        >
+          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">{t("Open in new tab")}</span>
+        </a>
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? t("Exit full screen") : t("Full screen")}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-2 text-[12.5px] font-semibold text-white ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-white/20 sm:px-3 sm:text-[13px]"
+        >
+          {isFullscreen ? (
+            <Minimize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
             <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Full screen</span>
-          </button>
+          )}
+          <span className="hidden sm:inline">{isFullscreen ? t("Exit full screen") : t("Full screen")}</span>
+        </button>
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          aria-label={t("Close video")}
+          className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* Stage — tap the black area around the video to close */}
+      <div
+        className="flex min-h-0 flex-1 items-center justify-center"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        {/* Largest 16:9 box that fits the screen: full width on portrait
+            phones (wide, YouTube-like), full height in landscape / laptop. */}
+        <div className="video-fullscreen-stage relative bg-black">
+          {kind === "embed" ? (
+            <iframe
+              className="absolute inset-0 h-full w-full"
+              src={playerSrc}
+              title={label ? `${label} — ${title}` : title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          ) : (
+            <video
+              ref={videoRef}
+              className="absolute inset-0 h-full w-full bg-black object-contain"
+              src={playerSrc}
+              controls
+              autoPlay
+              playsInline
+              preload="auto"
+              aria-label={title}
+            />
+          )}
         </div>
       </div>
-    );
-  }
 
+      {/* Portrait-phone hint — hidden once the phone is rotated to landscape */}
+      {isPortrait && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-4 pt-10">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-[12px] font-medium text-white/95 ring-1 ring-white/15 backdrop-blur sm:text-[12.5px]">
+            <RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {t("Rotate your phone for a bigger view")}
+          </p>
+        </div>
+      )}
+    </div>,
+    document.body
+  );
+}
+
+/**
+ * Card slot: the video stays exactly as before (thumbnail + play button in
+ * the card). Tapping Play opens the full-screen player above.
+ */
+function PlaySlot({
+  thumbnail,
+  title,
+  className,
+  onPlay,
+}: {
+  thumbnail?: string;
+  title: string;
+  className: string;
+  onPlay: () => void;
+}) {
   return (
     <button
       type="button"
-      onClick={() => setPlaying(true)}
+      onClick={onPlay}
       aria-label={`Play video: ${title}`}
       className={`group relative block w-full min-w-0 cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-[#0B1220] shadow-sm transition-shadow duration-300 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB]/40 ${className}`}
       style={{ aspectRatio: "16 / 9" }}
@@ -129,29 +315,31 @@ function EmbedSlot({ src, openUrl, title, label, className, thumbnail }: { src: 
  * Reserved, responsive 16:9 video slot (services and project cards).
  * When `video` is empty it renders a polished "coming soon" frame instead of an
  * empty box, so the layout already looks finished before videos are added.
+ * When a video exists, the card keeps its thumbnail + play button and tapping
+ * Play opens the video in full screen (laptop and mobile, landscape-wide).
  */
 export default function VideoFrame({ video, thumbnail, title, label, note, className = "" }: VideoFrameProps) {
   const { t } = useLanguage();
   const src = useMemo(() => (video ? toEmbedUrl(video) : null), [video]);
-
-  if (src && /\.(mp4|webm|ogg|ogv|mov)(\?.*)?$/i.test(src)) {
-    return (
-      <div className={`min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-[#0B1220] shadow-sm ${className}`}>
-        <video
-          className="aspect-video h-full w-full object-cover"
-          controls
-          playsInline
-          preload="metadata"
-          aria-label={title}
-        >
-          <source src={src} />
-        </video>
-      </div>
-    );
-  }
+  const [open, setOpen] = useState(false);
 
   if (src) {
-    return <EmbedSlot src={src} openUrl={video ?? src} title={title} label={label} className={className} thumbnail={thumbnail} />;
+    const kind: "embed" | "file" = isDirectVideo(src) ? "file" : "embed";
+    return (
+      <>
+        <PlaySlot thumbnail={thumbnail} title={title} className={className} onPlay={() => setOpen(true)} />
+        {open && (
+          <FullscreenPlayer
+            kind={kind}
+            src={src}
+            openUrl={video ?? src}
+            title={title}
+            label={label}
+            onClose={() => setOpen(false)}
+          />
+        )}
+      </>
+    );
   }
 
   // Reserved placeholder — no link added yet.
