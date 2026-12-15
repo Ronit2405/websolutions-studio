@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CirclePlay, ExternalLink, Maximize2, Minimize2, Play, RotateCw, X } from "lucide-react";
+import { CirclePlay, Maximize2, Minimize2, Play, RotateCw, X } from "lucide-react";
 import { useLanguage } from "../i18n";
 
 /**
@@ -64,14 +64,12 @@ interface VideoFrameProps {
 function FullscreenPlayer({
   kind,
   src,
-  openUrl,
   title,
   label,
   onClose,
 }: {
   kind: "embed" | "file";
   src: string;
-  openUrl: string;
   title: string;
   label?: string;
   onClose: () => void;
@@ -187,16 +185,6 @@ function FullscreenPlayer({
         <p className="min-w-0 flex-1 truncate text-[13px] font-semibold sm:text-[15px]">
           {label ? `${label} — ${title}` : title}
         </p>
-        <a
-          href={openUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t("Open in new tab")}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-2 text-[12.5px] font-semibold text-white ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-white/20 sm:px-3 sm:text-[13px]"
-        >
-          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline">{t("Open in new tab")}</span>
-        </a>
         <button
           type="button"
           onClick={toggleFullscreen}
@@ -332,7 +320,6 @@ export default function VideoFrame({ video, thumbnail, title, label, note, class
           <FullscreenPlayer
             kind={kind}
             src={src}
-            openUrl={video ?? src}
             title={title}
             label={label}
             onClose={() => setOpen(false)}
