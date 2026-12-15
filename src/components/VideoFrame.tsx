@@ -47,6 +47,84 @@ interface VideoFrameProps {
 }
 
 /**
+ * YouTube player built on the IFrame Player API (instead of a plain embed
+ * iframe) so we can request the highest available playback quality. The raw
+ * embed iframe routinely defaults to 360p and stays there; the API lets us
+ * call setPlaybackQuality("hd1080") once the player is ready. Falls back to
+ * the plain embed iframe if the API script cannot load.
+ */
+function YouTubePlayer({ videoId, title }: { videoId: string; title: string }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<{ destroy: () => void } | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const mountPlayer = () => {
+      const YT = (window as any).YT;
+      if (cancelled || !hostRef.current || !YT || !YT.Player) return;
+      playerRef.current = new YT.Player(hostRef.current, {
+        videoId,
+        width: "100%",
+        height: "100%",
+        playerVars: { rel: 0, modestbranding: 1, playsinline: 1, autoplay: 1, controls: 1 },
+        events: {
+          onReady: (event: any) => {
+            try { event.target.setPlaybackQuality("hd1080"); } catch {}
+            try { event.target.playVideo(); } catch {}
+          },
+        },
+      });
+    };
+
+    const w = window as any;
+    if (w.YT && w.YT.Player) {
+      mountPlayer();
+    } else {
+      const previous = w.onYouTubeIframeAPIReady;
+      w.onYouTubeIframeAPIReady = () => { if (previous) previous(); mountPlayer(); };
+      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+        const tag = document.createElement("script");
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
+      }
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!cancelled && hostRef.current && !hostRef.current.querySelector("iframe")) setFailed(true);
+    }, 3500);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      try { if (playerRef.current) playerRef.current.destroy(); } catch {}
+    };
+  }, [videoId]);
+
+  if (failed) {
+    return (
+      <iframe
+        className="absolute inset-0 h-full w-full"
+        src={`https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1&autoplay=1`}
+        title={title}
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+        allowFullScreen
+      />
+    );
+  }
+
+  return (
+    <div
+      ref={hostRef}
+      className="absolute inset-0 h-full w-full bg-black"
+      role="region"
+      aria-label={title}
+    />
+  );
+}
+
+/**
  * Full-screen video player (YouTube-style).
  *
  * Opens the moment the user taps Play — on laptop AND mobile:
@@ -169,6 +247,10 @@ function FullscreenPlayer({
     }
   };
 
+  const ytMatch = src.match(/youtube\.com\/embed\/([\w-]+)/);
+  const ytId = ytMatch?.[1];
+  const isYouTube = kind === "embed" && Boolean(ytId);
+
   const playerSrc =
     kind === "embed" ? `${src}${src.includes("?") ? "&" : "?"}autoplay=1` : src;
 
@@ -219,7 +301,9 @@ function FullscreenPlayer({
         {/* Largest 16:9 box that fits the screen: full width on portrait
             phones (wide, YouTube-like), full height in landscape / laptop. */}
         <div className="video-fullscreen-stage relative bg-black">
-          {kind === "embed" ? (
+          {isYouTube && ytId ? (
+            <YouTubePlayer videoId={ytId} title={label ? `${label} — ${title}` : title} />
+          ) : kind === "embed" ? (
             <iframe
               className="absolute inset-0 h-full w-full"
               src={playerSrc}
