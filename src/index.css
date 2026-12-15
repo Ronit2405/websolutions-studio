@@ -95,6 +95,14 @@ li {
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
 }
 
+/* Full-screen video stage — largest 16:9 box that fits the screen.
+   Portrait phone: full width (wide, YouTube-like). Landscape / laptop:
+   full height. Uses dvh so mobile browser chrome doesn't clip the video. */
+.video-fullscreen-stage {
+  width: min(100vw, 177.78dvh);
+  aspect-ratio: 16 / 9;
+}
+
 /* Voice message player — never wider than the card, even on 320px phones */
 .voice-player {
   display: block;

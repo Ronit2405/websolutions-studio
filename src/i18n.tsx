@@ -431,6 +431,13 @@ const HINDI_TRANSLATIONS: Record<string, string> = {
   "Fill the form": "फ़ॉर्म भरें",
   "Hello WebSolutions Studio! I have an inquiry.": "नमस्ते WebSolutions Studio! मुझे एक पूछताछ करनी है।",
 
+  /* Full-screen video player */
+  "Open in new tab": "नए टैब में खोलें",
+  "Full screen": "पूर्ण स्क्रीन",
+  "Exit full screen": "पूर्ण स्क्रीन से बाहर निकलें",
+  "Close video": "वीडियो बंद करें",
+  "Rotate your phone for a bigger view": "बड़ा देखने के लिए फ़ोन घुमाएँ",
+
   "Method not allowed.": "यह तरीका मान्य नहीं है।",
   "Full name is required. A valid email address is required. A valid phone number is required. Please select a valid service. Please provide a project description (at least 10 characters). Please choose a valid contact method. Privacy consent is required.": "पूरा नाम देना आवश्यक है। मान्य ईमेल पता देना आवश्यक है। मान्य फ़ोन नंबर देना आवश्यक है। कृपया मान्य सेवा चुनें। कृपया प्रोजेक्ट का विवरण दें (कम से कम 10 अक्षर)। कृपया संपर्क का मान्य तरीका चुनें। गोपनीयता नीति के लिए सहमति आवश्यक है।",
 
