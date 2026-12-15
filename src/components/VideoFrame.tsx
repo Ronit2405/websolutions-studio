@@ -309,6 +309,8 @@ function FullscreenPlayer({
               src={playerSrc}
               title={label ? `${label} — ${title}` : title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              loading="eager"
               allowFullScreen
             />
           ) : (
